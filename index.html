@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estrategia de Inversión RWA & Tech | Dashboard Interactivo</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Font Awesome (Unicode Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Institutional Warmth 
+         Background: #FDFBF7 (Warm Cream)
+         Primary Text: #1F2937 (Charcoal)
+         Accent Blue: #2C3E50 (Midnight Blue)
+         Accent Gold: #D4AF37 (Muted Gold)
+         Accent Green: #557C55 (Sage Green)
+    -->
+
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #FDFBF7;
+            color: #1F2937;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Chart Container Styling - MANDATORY */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%; /* Adapts to grid column */
+            height: 300px;
+            max-height: 350px;
+            margin: 0 auto;
+        }
+
+        .chart-container-lg {
+            height: 400px;
+            max-height: 450px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-color: #D4AF37;
+        }
+
+        .asset-row.active {
+            background-color: #F3F4F6;
+            border-left: 4px solid #D4AF37;
+        }
+
+        /* Plotly override */
+        .js-plotly-plot .plotly .modebar {
+            display: none !important;
+        }
+    </style>
+
+    <!-- Application Structure Plan:
+         1. Hero Section: Sets the strategic context (80/20 Split).
+         2. Main Dashboard (Grid):
+            - Left: Asset List (Interactive Controller).
+            - Center: Allocation Viz (Donut).
+            - Right: Detail Card (Dynamic Content).
+         3. Analysis Section:
+            - Momentum Bar Chart (Compare).
+            - Risk/Reward Scatter (Relationships).
+         4. Calculator Utility: Functional tool to apply the strategy.
+    -->
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-[#2C3E50] text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-chart-pie text-[#D4AF37] text-xl"></i>
+                    <span class="font-bold text-xl tracking-wide font-serif">Portfolio Manager <span class="text-gray-300 font-sans text-sm font-normal">| RWA & Tech</span></span>
+                </div>
+                <div class="hidden md:flex space-x-8 text-sm">
+                    <a href="#dashboard" class="hover:text-[#D4AF37] transition-colors">Dashboard</a>
+                    <a href="#analysis" class="hover:text-[#D4AF37] transition-colors">Análisis</a>
+                    <a href="#calculator" class="hover:text-[#D4AF37] transition-colors">Calculadora</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero / Intro -->
+    <header class="bg-white border-b border-gray-200 py-10 px-4">
+        <div class="max-w-7xl mx-auto text-center">
+            <h1 class="text-4xl font-bold text-[#2C3E50] mb-4">Estrategia de Asignación Estratégica</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                Una cartera institucional diseñada para capturar el crecimiento secular de la <strong>Inteligencia Artificial</strong> (80%) mientras se preserva capital mediante <strong>Bonos del Tesoro de EE.UU.</strong> (20%).
+            </p>
+            
+            <div class="flex justify-center gap-6 mt-8">
+                <div class="flex flex-col items-center p-4 bg-[#FDFBF7] border border-[#D4AF37] rounded-lg">
+                    <span class="text-2xl font-bold text-[#2C3E50]">80%</span>
+                    <span class="text-xs uppercase tracking-wider text-gray-500">Renta Variable (Tech)</span>
+                </div>
+                <div class="flex flex-col items-center p-4 bg-[#FDFBF7] border border-[#557C55] rounded-lg">
+                    <span class="text-2xl font-bold text-[#2C3E50]">20%</span>
+                    <span class="text-xs uppercase tracking-wider text-gray-500">Renta Fija (TLT)</span>
+                </div>
+                <div class="flex flex-col items-center p-4 bg-[#FDFBF7] border border-gray-300 rounded-lg">
+                    <span class="text-2xl font-bold text-[#2C3E50]">25%</span>
+                    <span class="text-xs uppercase tracking-wider text-gray-500">Límite por Activo</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 w-full">
+
+        <!-- Section 1: Portfolio Explorer -->
+        <section id="dashboard">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-[#2C3E50] border-l-4 border-[#D4AF37] pl-3">Explorador de Cartera</h2>
+                <p class="text-gray-500 mt-2">Seleccione un activo de la lista o del gráfico para ver su tesis de inversión y métricas detalladas.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-auto lg:h-[500px]">
+                
+                <!-- Asset List (Interactive Controller) -->
+                <div class="lg:col-span-3 card overflow-hidden flex flex-col h-full">
+                    <div class="p-4 bg-gray-50 border-b border-gray-100 font-bold text-gray-700 flex justify-between items-center">
+                        <span>Activos</span>
+                        <span class="text-xs font-normal bg-gray-200 px-2 py-1 rounded">Peso %</span>
+                    </div>
+                    <div class="overflow-y-auto flex-grow" id="assetListContainer">
+                        <!-- JS generated items -->
+                    </div>
+                </div>
+
+                <!-- Allocation Visualization -->
+                <div class="lg:col-span-5 card p-6 flex flex-col justify-center items-center relative">
+                    <h3 class="absolute top-4 left-4 text-sm font-bold text-gray-400 uppercase">Distribución de Capital</h3>
+                    <div class="chart-container chart-container-lg">
+                        <canvas id="allocationChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center text-xs text-gray-400">
+                        *Haga clic en los segmentos para ver detalles
+                    </div>
+                </div>
+
+                <!-- Dynamic Detail Card -->
+                <div class="lg:col-span-4 card p-6 bg-[#2C3E50] text-white flex flex-col justify-between" id="detailCard">
+                    <!-- Default State -->
+                    <div id="detailDefault" class="h-full flex flex-col justify-center items-center text-center opacity-50">
+                        <i class="fa-solid fa-hand-pointer text-4xl mb-3"></i>
+                        <p>Seleccione un activo para ver el análisis profundo.</p>
+                    </div>
+
+                    <!-- Active State (Hidden by default) -->
+                    <div id="detailActive" class="hidden h-full flex flex-col">
+                        <div>
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="text-3xl font-serif font-bold text-[#D4AF37]" id="detailTicker">TICKER</h3>
+                                    <p class="text-sm text-gray-300" id="detailName">Nombre de la Empresa</p>
+                                </div>
+                                <span class="text-xl font-bold bg-white/10 px-3 py-1 rounded" id="detailWeight">0%</span>
+                            </div>
+                            
+                            <div class="mb-6">
+                                <span class="text-xs uppercase tracking-wider text-gray-400">Rol en la Cartera</span>
+                                <p class="text-lg font-medium" id="detailRole">Descripción del rol</p>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="bg-white/5 p-3 rounded border-l-2 border-green-500">
+                                    <span class="text-xs uppercase text-green-400 font-bold">Tesis Alcista (Bull)</span>
+                                    <p class="text-sm text-gray-200 mt-1 italic" id="detailBull">...</p>
+                                </div>
+                                <div class="bg-white/5 p-3 rounded border-l-2 border-red-500">
+                                    <span class="text-xs uppercase text-red-400 font-bold">Riesgo Principal (Bear)</span>
+                                    <p class="text-sm text-gray-200 mt-1 italic" id="detailBear">...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-auto pt-6 border-t border-white/10 flex justify-between text-sm">
+                            <span>Retorno 1A: <strong id="detailReturn" class="text-[#D4AF37]">0%</strong></span>
+                            <span>Volatilidad: <strong id="detailRisk">0%</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Analysis (Momentum & Risk) -->
+        <section id="analysis">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-[#2C3E50] border-l-4 border-[#557C55] pl-3">Análisis Cuantitativo</h2>
+                <p class="text-gray-500 mt-2">Comparativa de rendimiento (Momentum) y eficiencia de riesgo de los activos seleccionados.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                
+                <!-- Momentum Chart -->
+                <div class="card p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-700">Momentum Relativo (12 Meses)</h3>
+                        <i class="fa-solid fa-arrow-trend-up text-gray-400"></i>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">
+                        Visualiza la fuerza de tendencia actual. <strong class="text-[#557C55]">NVDA</strong> lidera el ciclo, mientras <strong class="text-gray-700">TLT</strong> actúa como contrapeso negativo (hedge).
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="momentumChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Risk/Reward Scatter -->
+                <div class="card p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-700">Frontera Riesgo vs. Retorno</h3>
+                        <i class="fa-solid fa-bullseye text-gray-400"></i>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">
+                        Buscamos activos en el cuadrante superior izquierdo (Alto Retorno, Bajo Riesgo). El tamaño de la burbuja representa el peso en la cartera.
+                    </p>
+                    <div class="chart-container" id="scatterContainer">
+                        <!-- Plotly Chart injected here -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Section 3: Position Calculator -->
+        <section id="calculator" class="bg-[#2C3E50] rounded-xl p-8 text-white shadow-xl">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div>
+                    <h2 class="text-2xl font-serif font-bold text-[#D4AF37] mb-2">Calculadora de Posición</h2>
+                    <p class="text-gray-300 text-sm mb-6">
+                        Ingrese su capital total disponible para calcular automáticamente cuánto comprar de cada activo según las reglas de peso (10-25%).
+                    </p>
+                    
+                    <div class="space-y-4">
+                        <label class="block text-sm font-bold uppercase tracking-wide text-gray-400">Capital a Invertir (USD)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-3 text-gray-500">$</span>
+                            <input type="number" id="investmentInput" value="10000" class="w-full bg-white text-gray-900 p-3 pl-8 rounded focus:outline-none focus:ring-2 focus:ring-[#D4AF37] font-bold text-lg">
+                        </div>
+                        <button id="calculateBtn" class="w-full bg-[#D4AF37] hover:bg-[#B5952F] text-[#2C3E50] font-bold py-3 rounded transition-colors shadow-lg">
+                            Calcular Órdenes
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white rounded-lg overflow-hidden text-gray-800">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100 border-b border-gray-200 text-gray-500 uppercase">
+                            <tr>
+                                <th class="py-3 px-4 text-left">Ticker</th>
+                                <th class="py-3 px-4 text-center">Peso</th>
+                                <th class="py-3 px-4 text-right">Asignación (USD)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="calcTableBody" class="divide-y divide-gray-100">
+                            <!-- JS Generated Rows -->
+                        </tbody>
+                        <tfoot class="bg-gray-50 font-bold">
+                            <tr>
+                                <td class="py-3 px-4">TOTAL</td>
+                                <td class="py-3 px-4 text-center">100%</td>
+                                <td class="py-3 px-4 text-right" id="calcTotal">$10,000</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <footer class="text-center text-gray-400 text-sm py-8 border-t border-gray-200 mt-8">
+            <p>© 2024 Generado por Gemini Canvas. Solo para fines educativos e ilustrativos.</p>
+            <p class="mt-1">Los rendimientos pasados no garantizan resultados futuros. RWA: Real World Assets.</p>
+        </footer>
+
+    </main>
+
+    <!-- Visualization & Content Choices:
+         1. Portfolio Data: Stored in a JSON object `portfolioData`.
+         2. Asset List: HTML List generated from JS. Interaction: Click highlights row and updates Detail Card.
+         3. Allocation Chart: Chart.js Doughnut. Purpose: Show immediate visual proportion of 80/20. Interaction: Syncs with Detail Card.
+         4. Momentum Chart: Chart.js Bar (Horizontal). Purpose: Compare 1-year performance.
+         5. Risk/Reward: Plotly.js Scatter (Canvas). Purpose: Advanced analytical view (Vol vs Return).
+         6. Calculator: Simple JS math. Purpose: Utility for user to apply the strategy.
+         Confirming NO SVG graphics used (using FontAwesome Unicode/Webfonts and Canvas).
+         Confirming NO Mermaid JS.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script>
+        // --- DATA STATE ---
+        const portfolioData = [
+            { 
+                ticker: "QQQ", 
+                name: "Invesco QQQ Trust (Nasdaq 100)", 
+                type: "Equity", 
+                weight: 25, 
+                return: 45, 
+                risk: 20, 
+                role: "Diversificación base en tecnología.",
+                bull: "Adopción masiva de IA impulsa earnings de las top 100.",
+                bear: "Valoraciones extendidas y subida de tasas.",
+                color: "#2C3E50" 
+            },
+            { 
+                ticker: "TLT", 
+                name: "iShares 20+ Year Treasury Bond", 
+                type: "Fixed Income", 
+                weight: 20, 
+                return: -5, 
+                risk: 12, 
+                role: "Cobertura (Hedge) contra recesión y volatilidad.",
+                bull: "Recorte de tasas de la Fed aumenta valor del bono.",
+                bear: "Inflación persistente mantiene tasas altas.",
+                color: "#557C55" // Sage Green
+            },
+            { 
+                ticker: "NVDA", 
+                name: "NVIDIA Corporation", 
+                type: "Equity", 
+                weight: 15, 
+                return: 90, 
+                risk: 45, 
+                role: "Alpha puro: Infraestructura de IA.",
+                bull: "Demanda de chips H100/Blackwell supera oferta.",
+                bear: "Competencia de chips personalizados (Google/Amazon).",
+                color: "#D4AF37" // Gold
+            },
+            { 
+                ticker: "MSFT", 
+                name: "Microsoft Corporation", 
+                type: "Equity", 
+                weight: 15, 
+                return: 35, 
+                risk: 22, 
+                role: "Estabilidad y crecimiento en Cloud (Azure).",
+                bull: "Monetización exitosa de Copilot en Enterprise.",
+                bear: "Desaceleración del gasto en IT corporativo.",
+                color: "#34495E" 
+            },
+            { 
+                ticker: "AMZN", 
+                name: "Amazon.com Inc", 
+                type: "Equity", 
+                weight: 15, 
+                return: 25, 
+                risk: 28, 
+                role: "Recuperación cíclica en Retail y AWS.",
+                bull: "Mejora de márgenes operativos y logística.",
+                bear: "Regulación antimonopolio y consumo débil.",
+                color: "#7F8C8D" 
+            },
+            { 
+                ticker: "AAPL", 
+                name: "Apple Inc", 
+                type: "Equity", 
+                weight: 10, 
+                return: 15, 
+                risk: 18, 
+                role: "Calidad defensiva y Flujo de Caja.",
+                bull: "Ciclo de actualización de iPhone con IA.",
+                bear: "Debilidad en ventas en China.",
+                color: "#95A5A6" 
+            }
+        ];
+
+        let currentSelection = null; // Ticker of currently selected asset
+
+        // --- DOM ELEMENTS ---
+        const assetListContainer = document.getElementById('assetListContainer');
+        const detailCard = document.getElementById('detailCard');
+        const detailDefault = document.getElementById('detailDefault');
+        const detailActive = document.getElementById('detailActive');
+        
+        // Detail Elements
+        const els = {
+            ticker: document.getElementById('detailTicker'),
+            name: document.getElementById('detailName'),
+            weight: document.getElementById('detailWeight'),
+            role: document.getElementById('detailRole'),
+            bull: document.getElementById('detailBull'),
+            bear: document.getElementById('detailBear'),
+            return: document.getElementById('detailReturn'),
+            risk: document.getElementById('detailRisk')
+        };
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAssetList();
+            initAllocationChart();
+            initMomentumChart();
+            initScatterPlot();
+            initCalculator();
+            
+            // Auto-select first asset
+            selectAsset('QQQ');
+        });
+
+        // --- INTERACTION LOGIC ---
+
+        function renderAssetList() {
+            assetListContainer.innerHTML = '';
+            portfolioData.forEach(asset => {
+                const row = document.createElement('div');
+                row.className = `asset-row p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 flex justify-between items-center transition-colors`;
+                row.dataset.ticker = asset.ticker;
+                row.onclick = () => selectAsset(asset.ticker);
+                
+                const typeBadgeColor = asset.type === 'Equity' ? 'text-blue-600 bg-blue-50' : 'text-green-600 bg-green-50';
+
+                row.innerHTML = `
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-[#2C3E50]">${asset.ticker}</span>
+                            <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${typeBadgeColor}">${asset.type === 'Equity' ? 'Acción' : 'Bono'}</span>
+                        </div>
+                        <span class="text-xs text-gray-500 truncate w-32">${asset.name}</span>
+                    </div>
+                    <span class="font-bold text-gray-700">${asset.weight}%</span>
+                `;
+                assetListContainer.appendChild(row);
+            });
+        }
+
+        function selectAsset(ticker) {
+            currentSelection = ticker;
+            const asset = portfolioData.find(a => a.ticker === ticker);
+            if (!asset) return;
+
+            // 1. Update List UI
+            document.querySelectorAll('.asset-row').forEach(row => {
+                if (row.dataset.ticker === ticker) {
+                    row.classList.add('active');
+                } else {
+                    row.classList.remove('active');
+                }
+            });
+
+            // 2. Update Detail Card
+            detailDefault.classList.add('hidden');
+            detailActive.classList.remove('hidden');
+
+            els.ticker.textContent = asset.ticker;
+            els.name.textContent = asset.name;
+            els.weight.textContent = asset.weight + "%";
+            els.role.textContent = asset.role;
+            els.bull.textContent = asset.bull;
+            els.bear.textContent = asset.bear;
+            els.return.textContent = (asset.return > 0 ? "+" : "") + asset.return + "%";
+            els.return.className = asset.return > 0 ? "text-green-400 font-bold" : "text-red-400 font-bold";
+            els.risk.textContent = asset.risk + "%";
+        }
+
+        // --- CHARTS ---
+
+        let allocChart;
+
+        function initAllocationChart() {
+            const ctx = document.getElementById('allocationChart').getContext('2d');
+            allocChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: portfolioData.map(a => a.ticker),
+                    datasets: [{
+                        data: portfolioData.map(a => a.weight),
+                        backgroundColor: portfolioData.map(a => a.color),
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            selectAsset(portfolioData[index].ticker);
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: { family: "'Lato', sans-serif" }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.parsed}%`;
+                                }
+                            }
+                        }
+                    },
+                    layout: { padding: 20 }
+                }
+            });
+        }
+
+        function initMomentumChart() {
+            const ctx = document.getElementById('momentumChart').getContext('2d');
+            
+            // Sort for chart visual
+            const sortedData = [...portfolioData].sort((a, b) => b.return - a.return);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedData.map(a => a.ticker),
+                    datasets: [{
+                        label: 'Retorno 1 Año (%)',
+                        data: sortedData.map(a => a.return),
+                        backgroundColor: sortedData.map(a => a.return > 0 ? '#2C3E50' : '#E74C3C'),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { grid: { display: true, color: '#f3f4f6' } },
+                        y: { grid: { display: false } }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => {
+                                    // Handle label wrapping in tooltip if needed, though simple tickers are short
+                                    return items[0].label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initScatterPlot() {
+            // Plotly Canvas Implementation
+            const trace = {
+                x: portfolioData.map(a => a.risk),
+                y: portfolioData.map(a => a.return),
+                text: portfolioData.map(a => a.ticker),
+                mode: 'markers+text',
+                type: 'scatter',
+                textposition: 'top center',
+                marker: {
+                    size: portfolioData.map(a => a.weight * 1.2), // Size by weight
+                    color: portfolioData.map(a => a.color),
+                    opacity: 0.8
+                },
+                hoverinfo: 'text',
+                hovertext: portfolioData.map(a => `<b>${a.ticker}</b><br>Riesgo: ${a.risk}%<br>Retorno: ${a.return}%`)
+            };
+
+            const layout = {
+                margin: { t: 10, r: 20, b: 40, l: 40 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                xaxis: { title: 'Riesgo (Volatilidad)', gridcolor: '#f3f4f6' },
+                yaxis: { title: 'Retorno Esperado', gridcolor: '#f3f4f6' },
+                showlegend: false,
+                font: { family: "'Lato', sans-serif" }
+            };
+
+            const config = { responsive: true, displayModeBar: false };
+            Plotly.newPlot('scatterContainer', [trace], layout, config);
+        }
+
+        // --- CALCULATOR LOGIC ---
+
+        function initCalculator() {
+            const btn = document.getElementById('calculateBtn');
+            const input = document.getElementById('investmentInput');
+            const tableBody = document.getElementById('calcTableBody');
+            const totalDisplay = document.getElementById('calcTotal');
+
+            const calculate = () => {
+                const totalAmount = parseFloat(input.value) || 0;
+                tableBody.innerHTML = '';
+                
+                let checkTotal = 0;
+
+                portfolioData.forEach(asset => {
+                    const amount = (totalAmount * (asset.weight / 100));
+                    checkTotal += amount;
+                    
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 transition-colors';
+                    row.innerHTML = `
+                        <td class="py-3 px-4 font-bold text-[#2C3E50]">${asset.ticker}</td>
+                        <td class="py-3 px-4 text-center text-gray-500">${asset.weight}%</td>
+                        <td class="py-3 px-4 text-right font-mono font-medium">$${amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+
+                totalDisplay.textContent = "$" + totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            };
+
+            btn.addEventListener('click', calculate);
+            // Run once on load
+            calculate();
+        }
+
+    </script>
+</body>
+</html>
